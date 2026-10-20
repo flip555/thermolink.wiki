@@ -2,33 +2,82 @@
 
 ## Alarms
 
-![Alarms tab](images/ui-alarms.png)
+Open **Alarms** and add a rule:
 
-1. Open **Alarms**.
-2. Choose **Above** or **Below**, enter the threshold in °C and a dwell time in
-   seconds.
-3. Give it a name (optional) and press **Add alarm**.
-4. Add a Discord/Slack/Telegram/webhook destination under **Notifications** and
-   press **Save**. Blank fields are left unchanged; stored values are never
-   returned to the page.
+- **Above** or **Below**
+- threshold in °C
+- dwell time in seconds
+- optional name
 
-**Recent events** and **Last event** show the rule, temperature and time. Alarm
-state is persisted in the data directory.
+The rule is evaluated against live thermal statistics. An event records the
+rule, temperature and time; **Recent events** and **Last event** show it. Alarm
+state and events persist in the data directory across restarts.
+
+Use a dwell time longer than transient hot/cold spots; a zero dwell can fire on
+a single frame.
+
+## Notifications
+
+Add one or more destinations under **Notifications**:
+
+- Discord webhook
+- Slack webhook
+- Telegram bot token + chat ID
+- generic webhook URL
+
+Press **Save**. Blank fields are left unchanged; stored credentials are never
+returned to the page. Notification settings are admin-only.
+
+Test a destination before relying on it. The relay sends on alarm transitions,
+not continuously while the condition remains true.
 
 ## Snapshots
 
-![Capture tab](images/ui-capture.png)
+**Snapshot** writes:
 
-**Save snapshot** writes a JPEG, raw frame, JSON metadata and, for Qianli, the
-visible still. Snapshots appear in the list with `jpg raw json vis` links.
-**re** opens one in the main viewer (see [Using the view](Using-the-view)).
+- `.jpg` — rendered thermal image
+- `.raw` — raw 16-bit thermal frame
+- `.json` — calibration, dimensions and metadata
+- `.vis` — saved visible still, when the camera has visible video
 
-**Pre-record** keeps a rolling buffer; set the before/after seconds and press
-**Save**. The ring is written when an alarm fires or a capture is requested.
-`captures.zip` downloads the capture directory.
+Snapshots live under `<data-dir>/snapshots/`. The Capture list offers `jpg`,
+`raw`, `json`, `vis` and re-analysis links. **re** opens a stored view in the
+main window; **Exit** returns to live.
 
-## References and ΔT
+Use snapshots for still evidence. Use pre-record for the seconds around an
+alarm.
 
-Under **References**, save the current frame with a name, press **●** to
-activate it, then tick **Show ΔT image** in the Capture tab. The difference view
-uses the configured span; it is a live comparison, not a snapshot.
+## Pre-record and clips
+
+**Pre-record** keeps a rolling in-memory ring. Set:
+
+- **Before** seconds
+- **After** seconds
+- enabled/disabled
+
+When an alarm fires or a capture is requested, the ring is written as an MJPEG
+clip plus JSON metadata under `<data-dir>/captures/`.
+
+**captures.zip** downloads the capture directory. Individual clips can be
+downloaded as `.mjpg` or `.zip`.
+
+The ring is memory-backed. Long before/after windows and many cameras increase
+memory use; keep the window appropriate for the event.
+
+## History and CSV
+
+Temperature history is sampled once per second. The chart supports 5 minutes,
+1 hour or all retained samples. **clear** removes the history file.
+
+Region and history CSV endpoints are available for offline analysis; see
+[HTTP API](API). CSV exports contain the current stored data, not a background
+archive.
+
+## Disk and retention
+
+There is no automatic retention policy for snapshots or captures. Monitor the
+data directory and prune old files according to your evidence requirements.
+Back up the directory before pruning if the files matter.
+
+Backups include accounts, calibration, regions, references, alarms, snapshots,
+captures and TLS keys; protect the archive.

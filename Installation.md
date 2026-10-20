@@ -1,39 +1,32 @@
 # Installation
 
-## Download
+ThermoLink ships as a desktop app, a headless Linux server and a Linux CLI. All
+artifacts are on the [releases page](https://github.com/flip555/thermolink/releases).
 
-Prebuilt artifacts are on the
-[GitHub releases page](https://github.com/flip555/thermolink/releases):
-
-- Linux CLI tarballs (`x86_64`, `aarch64`)
-- Linux desktop `.deb` / `.AppImage`
-- macOS desktop `.app.zip`
-- Windows desktop `.exe` / `.msi`
-- `SHA256SUMS-*.txt` checksums
-
-The desktop app bundles the LGPL FFmpeg used for the visible stream. The CLI
-needs `ffmpeg` on `PATH` for visible video; thermal works without it.
+Current release: **0.4.1**.
 
 ## Signing status
 
-The builds are currently **unsigned**.
-
-| Platform | What you will see | What to do |
+| Platform | Status | What to do |
 |---|---|---|
-| macOS | “Unidentified developer” / Gatekeeper block | Right-click **Open**, or **System Settings → Privacy & Security → Open Anyway** |
-| Windows | SmartScreen “unrecognized app” | **More info → Run anyway** |
-| Linux | No OS signature | Verify the checksum; `chmod +x` the AppImage |
+| macOS | Ad-hoc signed, **not notarized** | Right-click **Open**, or **System Settings → Privacy & Security → Open Anyway** |
+| Windows | **Unsigned** | SmartScreen: **More info → Run anyway** |
+| Linux | No OS-level signature | Verify the SHA-256 checksum; `chmod +x` the AppImage |
 
-macOS notarization requires a paid Apple Developer Program membership; Windows
-requires an OV/EV code-signing certificate. Neither is in place yet.
-
-Only run artifacts from the official release and verify the checksum first.
+macOS notarization needs an Apple Developer Program membership; Windows needs an
+OV/EV code-signing certificate. Those are not in place yet. Only run artifacts
+from the official release and verify the checksum first.
 
 ## Verify checksums
 
+Each release includes `SHA256SUMS-*.txt`.
+
 ```bash
-# Linux
+# Linux CLI
 sha256sum -c SHA256SUMS-x86_64-unknown-linux-gnu.txt
+
+# Linux desktop
+sha256sum -c SHA256SUMS-linux-x86_64-unknown-linux-gnu.txt
 
 # macOS
 shasum -a 256 -c SHA256SUMS-aarch64-apple-darwin.txt
@@ -42,89 +35,132 @@ shasum -a 256 -c SHA256SUMS-aarch64-apple-darwin.txt
 Windows PowerShell:
 
 ```powershell
-Get-FileHash .\ThermoLink_0.4.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\ThermoLink_0.4.1_x64-setup.exe -Algorithm SHA256
 ```
 
-Compare with the release checksum file.
+Compare the output with the matching line in the release checksum file.
 
 ## Desktop
 
+The desktop app bundles the LGPL FFmpeg used for the visible stream. No system
+FFmpeg is required.
+
 ### macOS
 
-1. Unzip `ThermoLink-macos-aarch64-apple-darwin.zip`.
-2. First launch: right-click **ThermoLink.app → Open**; if needed use
-   **System Settings → Privacy & Security → Open Anyway**.
-3. Allow ThermoLink in **Privacy & Security → Local Network**, then relaunch.
-4. Create the admin account.
+1. Download `ThermoLink-macos-aarch64-apple-darwin.zip` (Apple Silicon).
+2. Unzip and move `ThermoLink.app` to Applications if you want.
+3. First launch: right-click **ThermoLink.app → Open**. If macOS still blocks
+   it, use **System Settings → Privacy & Security → Open Anyway**.
+4. Allow ThermoLink in **Privacy & Security → Local Network**, then relaunch if
+   needed.
+5. Create the admin account.
 
-The app is ad-hoc signed, not notarized. The Local Network prompt is expected.
+The Local Network prompt is expected: the app runs a local server and talks to
+the camera. The build is ad-hoc signed, not notarized.
 
 ### Windows
 
-1. Run `ThermoLink_0.4.0_x64-setup.exe` (recommended) or the `.msi`.
+1. Run `ThermoLink_0.4.1_x64-setup.exe` (recommended) or the MSI.
 2. SmartScreen: **More info → Run anyway**.
-3. Create the admin account.
-4. **Camera → Driver → qianli**, then enter the camera IP.
+3. Launch ThermoLink and create the admin account.
+4. Open **Camera → Driver**, choose `qianli`, enter the camera IP, then press
+   **Use driver**.
 
 `ffmpeg.exe` is bundled; no separate install is needed.
 
 ### Linux
 
-```bash
-# Debian/Ubuntu
-sudo apt install ./ThermoLink_0.4.0_amd64.deb
-thermolink-desktop
+Debian/Ubuntu:
 
-# AppImage
-chmod +x ThermoLink_0.4.0_amd64.AppImage
-./ThermoLink_0.4.0_amd64.AppImage
+```bash
+sudo apt install ./ThermoLink_0.4.1_amd64.deb
+thermolink-desktop
+```
+
+AppImage:
+
+```bash
+chmod +x ThermoLink_0.4.1_amd64.AppImage
+./ThermoLink_0.4.1_amd64.AppImage
 ```
 
 If FUSE is unavailable:
 
 ```bash
-./ThermoLink_0.4.0_amd64.AppImage --appimage-extract-and-run
+./ThermoLink_0.4.1_amd64.AppImage --appimage-extract-and-run
 ```
 
-## CLI
+The `.deb` installs the WebKitGTK runtime dependencies. The AppImage still needs
+the normal GTK/WebKit libraries on the target system.
+
+## CLI and server
+
+Download the matching Linux tarball:
 
 ```bash
 tar -xzf thermolink-x86_64-unknown-linux-gnu.tar.gz
 cd thermolink-x86_64-unknown-linux-gnu
 ./thermolink --help
+```
 
-# simulator
+Simulator:
+
+```bash
 ./thermolink serve --demo --bind 0.0.0.0:8099
+```
 
-# Qianli
+Qianli:
+
+```bash
 RUST_LOG=thermolink=info ./thermolink serve \
   --driver qianli --host 192.168.1.64 \
+  --control-port 3001 --media-port 3000 \
   --data-dir /var/lib/thermolink --bind 0.0.0.0:8099
 ```
 
-Open `http://<host>:8099` or `https://<host>:8443` (self-signed certificate).
-The first visitor creates the admin account.
+Open `http://<host>:8099` or `https://<host>:8443` (self-signed). The first
+visitor creates the admin account. For a service, reverse proxy, USB permissions
+and backups, see [Server setup](Server-Setup).
+
+The CLI needs `ffmpeg` on `PATH` for visible MJPEG. Thermal works without it.
+`THERMOLINK_FFMPEG` can point at a specific binary.
+
+## First run
+
+1. Open the UI and create the admin account.
+2. Choose **Camera → Driver**:
+   - `qianli`: enter the camera IP and use port 3001.
+   - `p3`/`p1`: USB; see USB permissions.
+   - `uvc_radiometric`: choose a profile or let auto-detect fill it.
+   - `mock`: simulator, no hardware.
+3. Open **Display** and pick a palette.
+4. Capture a snapshot to verify storage before relying on alarms.
 
 ## UVC cameras
 
 UVC support is experimental. In **Camera → Driver**:
 
 1. Select `uvc_radiometric`.
-2. Pick the closest profile; the dropdown shows its validation state.
+2. Pick the closest profile; the selector shows its validation state.
 3. Click **Use driver**.
 4. If it works or fails, click **Report hardware / capture** with the VID:PID,
    profile and a raw frame.
 
 `uvc_generic` is a best-effort fallback with temperature measurement disabled.
-`0bda:5830` is shared by several models; auto-detect reports ambiguity rather
-than guessing.
+`0bda:5830` is shared by several models; auto-detect reports ambiguity instead of
+guessing. See [Drivers](Drivers).
 
 ## Data directories
 
-- macOS: `~/Library/Application Support/dev.flipa.thermolink`
-- Windows: `%APPDATA%\dev.flipa.thermolink`
-- Linux: `~/.local/share/dev.flipa.thermolink`
-- CLI default: `./thermolink-data` or `--data-dir`
+Desktop:
 
-Back up this directory to preserve accounts, calibration, regions, references,
-alarms and snapshots. It also contains the TLS private key.
+| OS | Path |
+|---|---|
+| macOS | `~/Library/Application Support/dev.flipa.thermolink` |
+| Windows | `%APPDATA%\dev.flipa.thermolink` |
+| Linux | `~/.local/share/dev.flipa.thermolink` |
+
+CLI: `./thermolink-data`, or the directory passed with `--data-dir`.
+
+Back up the directory to preserve accounts, camera selection, calibration,
+regions, references, alarms, snapshots and TLS keys.

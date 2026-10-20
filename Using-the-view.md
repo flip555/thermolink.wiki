@@ -1,74 +1,111 @@
 # Using the view
 
-## Palettes
+The main viewer is the same for desktop and browser. The header contains the
+mode selector, quick controls and account/snapshot actions; the right rail holds
+the detailed panels.
 
-Pick a palette in **Display → Palette**. Clip/span bands only appear for the
-non-isotherm palettes; the isotherm palette swaps them for band editing. The
-palette images below are shown in **Fusion** with thermal opacity at **70%**, so
-the thermal colours and the visible detail are both present.
+## Header
 
-| Rainbow | Ironbow |
-|---|---|
-| ![rainbow](images/palette-rainbow.png) | ![ironbow](images/palette-ironbow.png) |
+- **Thermal / Visible / Wipe / PiP / Fusion** switch the view mode.
+- **Quick controls:** ΔT-reference toggle and thermal-opacity slider. They stay
+  in sync with the Measure and Display panels.
+- **°C/°F** converts the readout, peaks, history chart and region labels.
+- **Full** enters fullscreen.
+- **Snapshot** captures the current frame.
 
-| White hot | Black hot |
-|---|---|
-| ![whitehot](images/palette-whitehot.png) | ![blackhot](images/palette-blackhot.png) |
+The quick ΔT control disables when no reference is active. Labels collapse on
+narrow windows.
 
-## Isotherm
+## Thermal
 
-Select **isotherm**, then edit the bands (lo/hi/colour) and press **Apply bands**.
-Save a named profile with **Save as…**; it is applied at startup.
+Choose a palette in **Display → Palette**:
 
-![isotherm palette](images/palette-isotherm.png)
+- rainbow, ironbow, white-hot, black-hot
+- isotherm
 
-![isotherm controls](images/isotherm-controls.png)
+For normal palettes, set **clip** and **span** bands. The scale is °C; the
+readout shows min/mean/max, hot/cold peaks and history.
 
-## Wipe
+### Isotherm
 
-Choose **Wipe**, pick which side is thermal, then drag the divider on the image.
-The thermal-opacity slider blends the thermal layer with the visible feed. Each
-example uses a different palette: rainbow (thermal right), ironbow (thermal
-left), white-hot (thermal top), black-hot (thermal bottom).
+The isotherm palette replaces clip/span with editable bands. Each band has a
+low/high temperature and a colour. **Apply bands** updates the live table;
+**Save as…** stores a named profile.
 
-| Thermal right | Thermal left |
-|---|---|
-| ![wipe left](images/wipe-left.png) | ![wipe right](images/wipe-right.png) |
+Built-in profiles in 0.4.1:
 
-| Thermal top | Thermal bottom |
-|---|---|
-| ![wipe top](images/wipe-top.png) | ![wipe bottom](images/wipe-bottom.png) |
+- `pcba 25-60`
+- `fine 1C`
+- `body 30-40`
+- `electronics 20-80`
+- `building 5-35`
+- `fire 100-600`
 
-## ΔT reference
+Profiles are stored in `isotherm.json`. A saved profile with the same name
+overrides the built-in for that installation.
 
-1. In **Capture → References**, save the current frame with a name (for example `good`).
-2. Press the **●** button on that reference to activate it.
-3. Tick **Show ΔT image** and set the ± °C span.
-4. The view now shows the difference against the stored reference; the stats and
-   peaks refer to the live frame.
+## Measurement
 
-![ΔT reference](images/dt-view.png)
+Use **Measure** for point, box and polygon regions. Each region reports min,
+mean and max; regions are persisted and appear in the overlay. A point readout
+is available for a single click.
 
-Snapshots can be re-opened with **re** in the Capture list. That enters a stored
-view in the main window (thermal + saved visible frame), with the palette,
-bands, wipe and fusion controls still active; **Exit** returns to live.
+Hot/cold peaks are computed from the live thermal image. Clicking a peak or
+region can copy its statistics. History is sampled once per second; the chart
+shows max/mean/min and supports 5m, 1h and all. It needs at least two samples.
 
-## Full-window examples
+## Visible
 
-![Wipe view](images/ui-wipe.png)
+Visible requires a driver that advertises a visible stream (Qianli today).
 
-Wipe with thermal right, visible left, alignment and scale in the Display rail.
+- The browser tries **WebCodecs** H.264 from `/api/raw.h264`.
+- If unavailable/rejected, it uses **MJPEG** from `/api/video.mjpg`.
+- `?video=webcodecs`, `?video=mjpeg` or `?video=auto` override; `?mjpeg=1` is
+  the legacy alias.
+- The Video label shows `WebCodecs` or `MJPEG`; hover for the fallback reason.
 
-![Re-analysis in Wipe](images/ui-reanalysis-wipe.png)
+Desktop bundles FFmpeg. The CLI needs `ffmpeg` on `PATH` for MJPEG; thermal still
+works without it.
 
-A stored snapshot in Wipe: the thermal overlay and the saved visible still are
-both available, and the stored measurements stay frozen.
+### Wipe, PiP and Fusion
 
-![ΔT reference](images/ui-dt.png)
+- **Wipe:** choose which side is thermal and drag the divider.
+- **PiP:** thermal full-frame with visible inset; choose small/medium/large.
+- **Fusion:** overlay visible with **Thermal opacity** (0–100%).
 
-Difference against a saved reference. The span is adjustable; a tight span
-saturates quickly.
+Alignment lives in **Display → Align** (offset, scale, flip, rotation). It
+applies to visible/wipe/PiP/fusion.
 
-![Isotherm](images/ui-isotherm.png)
+## ΔT references
 
-Isotherm bands with colour swatches and saved profiles.
+1. Open **Capture → References**.
+2. Save the current frame with a name.
+3. Press **●** on the reference to activate it.
+4. Enable **Show ΔT image** (header quick control or Measure).
+5. Set **Span ±** in °C.
+
+The ΔT view compares live thermal against the stored reference. A small span
+saturates quickly; widen it if the image is mostly one colour. The stats and
+peaks refer to the live frame unless you are in re-analysis.
+
+## Snapshots and re-analysis
+
+**Snapshot** writes JPEG, raw frame, JSON metadata and, for Qianli, a visible
+still. The Capture list exposes `jpg`, `raw`, `json` and `vis` links.
+
+**re** opens a snapshot as a stored view in the main window: thermal is
+re-rendered with the current palette/bands, the saved visible still is available,
+and stored peaks/regions stay frozen. **Exit** returns to live.
+
+Known issue: opening a second re-analysis before the visible feed recovers can
+lock video on Windows, macOS and the browser; macOS also stops Snapshot. See
+[Known issues](Known-Issues).
+
+## Account and language
+
+Admin can manage accounts, notifications, camera settings, drivers and updates.
+Guest permissions are granted individually: measure, snapshot, display,
+reference, calibration, alarms and prerecord.
+
+The UI ships in nine languages, including RTL Arabic. Language is saved in the
+browser; direction and labels update immediately.
