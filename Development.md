@@ -45,11 +45,19 @@ NSIS/MSI.
 
 ## Branch and PR policy
 
-- Work on a branch; open a PR into `main`.
-- Do not push feature work directly to `main`.
-- Keep PRs scoped; CI must be green.
-- Do not add push-triggered installer builds; `desktop-package.yml` is manual.
-- Release artifacts are built only from `v*` tags.
+- **`main` is release. `dev` is integration.** Do not push feature work to
+  either directly.
+- Work on a feature branch, open a PR into `dev`, and merge it there. CI,
+  CodeQL and the security audit run on pushes to `dev`, not on individual
+  feature branches or PRs into `dev`.
+- Keep `dev` green. If a merge breaks it, fix forward on `dev`; `main` is
+  unaffected.
+- Open a release PR from `dev` into `main` with the version bump. Checks run on
+  that PR before merge.
+- Docs-only changes (README, docs, screenshots, Markdown, issue templates) go
+  directly to `main` and are path-ignored by CI.
+- `desktop-package.yml` is a manual helper; release artifacts are built only
+  from `v*` tags.
 
 ## Releases
 
@@ -60,7 +68,7 @@ NSIS/MSI.
    - `desktop/src-tauri/tauri.conf.json`
    - `Cargo.lock` (`thermolink`, `thermolink-desktop`)
 2. Add the changelog section.
-3. PR, merge, tag `vX.Y.Z`, push the tag.
+3. Open a PR from `dev` into `main`, merge it, then tag `vX.Y.Z` and push the tag.
 4. `release.yml` builds:
    - Linux CLI x86_64/aarch64
    - Linux `.deb`/`.AppImage`
